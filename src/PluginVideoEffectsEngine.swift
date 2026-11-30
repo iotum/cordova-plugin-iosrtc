@@ -240,7 +240,8 @@ final class PluginVideoEffectsEngine {
 				&pool
 			)
 			outputPool = pool
-			outputPoolKey = (width, height, format)
+			// Only cache the key on success so a transient failure is retried on the next frame.
+			outputPoolKey = pool != nil ? (width, height, format) : nil
 			if pool == nil {
 				NSLog("PluginVideoEffectsEngine#makeOutputBuffer() | failed to create pool %dx%d format=%u", width, height, format)
 			}

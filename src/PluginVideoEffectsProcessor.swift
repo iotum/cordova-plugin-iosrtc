@@ -39,7 +39,8 @@ class PluginVideoEffectsProcessor : NSObject, RTCVideoCapturerDelegate {
 	// Only touched on processingQueue.
 	private var engineStorage: AnyObject?
 	private var currentEffectJSON: [String: Any] = ["type": "none"]
-	private var lastThermalState: ProcessInfo.ThermalState = .nominal
+	// Raw value of ProcessInfo.ThermalState (iOS 11+); stored as Int to keep the class deployable below iOS 11.
+	private var lastThermalState: Int = 0
 	private var statsWindowStart = CACurrentMediaTime()
 	private var statsProcessed = 0
 	private var statsDropped = 0
@@ -274,10 +275,10 @@ class PluginVideoEffectsProcessor : NSObject, RTCVideoCapturerDelegate {
 	@available(iOS 15.0, *)
 	private func adaptToThermalState(_ engine: PluginVideoEffectsEngine) {
 		let state = ProcessInfo.processInfo.thermalState
-		if state == lastThermalState {
+		if state.rawValue == lastThermalState {
 			return
 		}
-		lastThermalState = state
+		lastThermalState = state.rawValue
 
 		// Never reuse a stale mask under load (it would expose the background where the person
 		// moved); lower quality and skip frames instead.
@@ -331,6 +332,38 @@ class PluginVideoEffectsProcessor : NSObject, RTCVideoCapturerDelegate {
 		}
 	}
 
+	// Percent-decodes into raw bytes (unlike removingPercentEncoding, which requires valid UTF-8).
+	static func percentDecodedBytes(_ payload: Substring) -> Data? {
+		let input = Array(payload.utf8)
+		var output = Data(capacity: input.count)
+		var i = 0
+		while i < input.count {
+			let byte = input[i]
+			if byte == UInt8(ascii: "%") {
+				guard i + 2 < input.count,
+					  let hi = hexValue(input[i + 1]),
+					  let lo = hexValue(input[i + 2]) else {
+					return nil
+				}
+				output.append(hi << 4 | lo)
+				i += 3
+			} else {
+				output.append(byte)
+				i += 1
+			}
+		}
+		return output
+	}
+
+	private static func hexValue(_ c: UInt8) -> UInt8? {
+		switch c {
+		case UInt8(ascii: "0")...UInt8(ascii: "9"): return c - UInt8(ascii: "0")
+		case UInt8(ascii: "a")...UInt8(ascii: "f"): return c - UInt8(ascii: "a") + 10
+		case UInt8(ascii: "A")...UInt8(ascii: "F"): return c - UInt8(ascii: "A") + 10
+		default: return nil
+		}
+	}
+
 	static func loadImageData(_ source: String, queue: DispatchQueue, completion: @escaping (_ data: Data?, _ error: String?) -> Void) {
 		if source.hasPrefix("data:") {
 			queue.async {
@@ -339,10 +372,10 @@ class PluginVideoEffectsProcessor : NSObject, RTCVideoCapturerDelegate {
 					return
 				}
 				let header = source[source.startIndex..<comma]
-				let payload = String(source[source.index(after: comma)...])
-				let data = header.hasSuffix(";base64")
-					? Data(base64Encoded: payload, options: .ignoreUnknownCharacters)
-					: payload.removingPercentEncoding?.data(using: .utf8)
+				var data = PluginVideoEffectsProcessor.percentDecodedBytes(source[source.index(after: comma)...])
+				if let bytes = data, header.hasSuffix(";base64") {
+					data = Data(base64Encoded: bytes, options: .ignoreUnknownCharacters)
+				}
 				completion(data, data == nil ? "invalid data URL" : nil)
 			}
 			return
