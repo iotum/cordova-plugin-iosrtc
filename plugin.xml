@@ -87,6 +87,8 @@
 		<source-file src="src/PluginRTCRtpParameters.swift" />
 		<source-file src="src/PluginRTCRtpCodecParameters.swift" />
 		<source-file src="src/PluginRTCRtpEncodingParameters.swift" />
+		<source-file src="src/PluginVideoEffectsEngine.swift" />
+		<source-file src="src/PluginVideoEffectsProcessor.swift" />
 
 		<!-- iOS shared dependencies -->
 		<framework src="AVFoundation.framework" />
@@ -105,6 +107,9 @@
 		<framework src="libstdc++.dylib" />
 		<framework src="libsqlite3.0.dylib" />
 		<framework src="VideoToolbox.framework" />
+		<framework src="CoreImage.framework" />
+		<framework src="Metal.framework" />
+		<framework src="Vision.framework" />
 
 		<!-- WebRTC library -->
 		<framework src="lib/WebRTC.xcframework" custom="true" embed="true" />
