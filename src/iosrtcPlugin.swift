@@ -1129,6 +1129,62 @@ class iosrtcPlugin : CDVPlugin {
 		}
 	}
 
+	@objc(videoEffects_getCapabilities:) func videoEffects_getCapabilities(_ command: CDVInvokedUrlCommand) {
+		self.emit(command.callbackId,
+			result: CDVPluginResult(status: CDVCommandStatus.ok, messageAs: PluginVideoEffectsProcessor.capabilities())
+		)
+	}
+
+	@objc(MediaStreamTrack_setVideoEffect:) func MediaStreamTrack_setVideoEffect(_ command: CDVInvokedUrlCommand) {
+		let id = command.argument(at: 0) as? String ?? ""
+		let options = command.argument(at: 1) as? NSDictionary ?? [:]
+		NSLog("iosrtcPlugin#MediaStreamTrack_setVideoEffect() [id:%@]", id)
+
+		self.queue.async {
+			guard let processor = self.videoEffectsProcessor(forTrackId: id, callbackId: command.callbackId) else {
+				return
+			}
+
+			processor.setEffect(options: options) { (state: [String: Any]?, error: String?) -> Void in
+				if let error = error {
+					NSLog("iosrtcPlugin#MediaStreamTrack_setVideoEffect() | ERROR: %@", error)
+					self.emit(command.callbackId, result: CDVPluginResult(status: CDVCommandStatus.error, messageAs: error))
+				} else {
+					self.emit(command.callbackId, result: CDVPluginResult(status: CDVCommandStatus.ok, messageAs: state ?? [:]))
+				}
+			}
+		}
+	}
+
+	@objc(MediaStreamTrack_getVideoEffect:) func MediaStreamTrack_getVideoEffect(_ command: CDVInvokedUrlCommand) {
+		let id = command.argument(at: 0) as? String ?? ""
+
+		self.queue.async {
+			guard let processor = self.videoEffectsProcessor(forTrackId: id, callbackId: command.callbackId) else {
+				return
+			}
+
+			processor.getEffect { (state: [String: Any]) -> Void in
+				self.emit(command.callbackId, result: CDVPluginResult(status: CDVCommandStatus.ok, messageAs: state))
+			}
+		}
+	}
+
+	// Effects live on the video source, so clones of a camera track share them.
+	// Must be called on self.queue (track registry is mutated there).
+	fileprivate func videoEffectsProcessor(forTrackId id: String, callbackId: String) -> PluginVideoEffectsProcessor? {
+		guard let pluginMediaStreamTrack = self.pluginMediaStreamTracks[id] else {
+			self.emit(callbackId, result: CDVPluginResult(status: CDVCommandStatus.error, messageAs: "track not found: \(id)"))
+			return nil
+		}
+		guard let rtcVideoTrack = pluginMediaStreamTrack.rtcMediaStreamTrack as? RTCVideoTrack,
+			  let processor = PluginVideoEffectsProcessor.processor(for: rtcVideoTrack.source) else {
+			self.emit(callbackId, result: CDVPluginResult(status: CDVCommandStatus.error, messageAs: "video effects are only available on local camera tracks"))
+			return nil
+		}
+		return processor
+	}
+
 	@objc(new_MediaStreamRenderer:) func new_MediaStreamRenderer(_ command: CDVInvokedUrlCommand) {
 		NSLog("iosrtcPlugin#new_MediaStreamRenderer()")
 

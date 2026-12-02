@@ -62,6 +62,8 @@ class PluginRTCVideoCaptureController : NSObject {
 
 	var capturer: RTCCameraVideoCapturer
 	var isCapturing: Bool = false;
+	// Strong reference: RTCVideoCapturer only holds its delegate weakly.
+	var effectsProcessor: PluginVideoEffectsProcessor?
 	
 	// Default to the front camera.
 	var device: AVCaptureDevice?
@@ -176,6 +178,7 @@ class PluginRTCVideoCaptureController : NSObject {
 		if (isCapturing) {
 			capturer.stopCapture()
 			isCapturing = false
+			effectsProcessor?.reset()
 			
 			NSLog("PluginRTCVideoCaptureController#stopCapture Capture stopped");
 		}
@@ -300,6 +303,7 @@ class PluginRTCVideoCaptureController : NSObject {
 		if (self.capturer.captureSession.isRunning) {
 			self.capturer.stopCapture()
 		}
+		self.effectsProcessor?.reset()
 
 		self.device = self.findAlternativeDevicePosition(currentDevice: self.device)
 		

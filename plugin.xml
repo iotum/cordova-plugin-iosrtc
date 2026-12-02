@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
 		id="cordova-plugin-iosrtc"
-		version="12.4.0">
+		version="12.5.0">
 
 	<name>iosrtc</name>
 	<description>Cordova iOS plugin exposing the full WebRTC W3C JavaScript APIs</description>
@@ -87,6 +87,8 @@
 		<source-file src="src/PluginRTCRtpParameters.swift" />
 		<source-file src="src/PluginRTCRtpCodecParameters.swift" />
 		<source-file src="src/PluginRTCRtpEncodingParameters.swift" />
+		<source-file src="src/PluginVideoEffectsEngine.swift" />
+		<source-file src="src/PluginVideoEffectsProcessor.swift" />
 
 		<!-- iOS shared dependencies -->
 		<framework src="AVFoundation.framework" />
@@ -105,6 +107,9 @@
 		<framework src="libstdc++.dylib" />
 		<framework src="libsqlite3.0.dylib" />
 		<framework src="VideoToolbox.framework" />
+		<framework src="CoreImage.framework" />
+		<framework src="Metal.framework" />
+		<framework src="Vision.framework" />
 
 		<!-- WebRTC library -->
 		<framework src="lib/WebRTC.xcframework" custom="true" embed="true" />

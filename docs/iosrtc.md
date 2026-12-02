@@ -255,6 +255,41 @@ cordova.plugins.iosrtc.turnOnSpeaker(false);
 ```
 
 
+### `iosrtc.getVideoEffectCapabilities`
+
+Resolves with the background effects available on this device: `{ supported, blur, image, engine }`. Effects use Apple Vision person segmentation and require iOS 15 on a physical device.
+
+```javascript
+cordova.plugins.iosrtc.getVideoEffectCapabilities().then(function (caps) {
+	console.log(caps.supported);
+});
+```
+
+### `iosrtc.setVideoEffect`
+
+Applies a background effect to a local camera track returned by `getUserMedia`. The effect is applied natively before frames reach local renderers and encoders, so it is visible both in the local preview and to remote peers, and it is shared by clones of the track. It persists across mute, unmute and `switchCamera`; while it is on, a frame that can't be processed is dropped rather than sent with the real background.
+
+Options:
+
+* `type`: `'none'`, `'blur'` or `'image'`.
+* `blurStrength`: `0`–`1`, for `'blur'` (default `0.5`).
+* `image`: background URL, for `'image'`. Accepts `http(s)://`, `data:`, `file://` and paths relative to the app `www` folder.
+
+The promise resolves once the effect is active. If it rejects, for example because the image failed to load, the previous effect stays active.
+
+```javascript
+var track = stream.getVideoTracks()[0];
+
+cordova.plugins.iosrtc.setVideoEffect(track, { type: 'blur', blurStrength: 0.6 });
+cordova.plugins.iosrtc.setVideoEffect(track, { type: 'image', image: 'https://example.com/office.jpg' });
+cordova.plugins.iosrtc.setVideoEffect(track, { type: 'none' });
+
+cordova.plugins.iosrtc.getVideoEffect(track).then(function (effect) {
+	console.log(effect.type);
+});
+```
+
+
 ### `iosrtc.requestPermission`
 
 Request audio and/or camera permission if not requested yet.

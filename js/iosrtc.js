@@ -70,6 +70,10 @@ module.exports = {
 	// CallKit fails to activate the session, e.g. on permission denial).
 	setCedeAudioSessionToCallKit: setCedeAudioSessionToCallKit,
 
+	// Background effects (blur / image replacement) for local camera tracks.
+	getVideoEffectCapabilities: getVideoEffectCapabilities,
+	setVideoEffect: setVideoEffect,
+	getVideoEffect: getVideoEffect,
 	// Expose a function to pollute window and naigator namespaces.
 	registerGlobals: registerGlobals,
 
@@ -148,6 +152,56 @@ function setCedeAudioSessionToCallKit(cede) {
 	debug('setCedeAudioSessionToCallKit() | [cede:%s]', cede);
 
 	exec(null, null, 'iosrtcPlugin', 'setCedeAudioSessionToCallKit', [!!cede]);
+}
+
+function getVideoEffectCapabilities() {
+	debug('getVideoEffectCapabilities()');
+
+	return new Promise(function (resolve, reject) {
+		exec(resolve, reject, 'iosrtcPlugin', 'videoEffects_getCapabilities', []);
+	});
+}
+
+function videoEffectTrackId(track) {
+	var id = track && typeof track === 'object' ? track.id : track;
+
+	if (typeof id !== 'string' || !id) {
+		throw new TypeError('track must be a MediaStreamTrack or a track id');
+	}
+
+	return id;
+}
+
+/**
+ * Applies a background effect to a local camera track (and every clone of it).
+ *
+ * options:
+ *   type: 'none' | 'blur' | 'image'
+ *   blurStrength: 0..1 (type 'blur', default 0.5)
+ *   image: background URL (type 'image'): http(s), data:, file:// or a path in the app's www folder
+ *
+ * Resolves with the applied effect once frames are being processed; on rejection the
+ * previous effect stays active.
+ */
+function setVideoEffect(track, options) {
+	debug('setVideoEffect() | [options:%o]', options);
+
+	return new Promise(function (resolve, reject) {
+		exec(resolve, reject, 'iosrtcPlugin', 'MediaStreamTrack_setVideoEffect', [
+			videoEffectTrackId(track),
+			options || { type: 'none' }
+		]);
+	});
+}
+
+function getVideoEffect(track) {
+	debug('getVideoEffect()');
+
+	return new Promise(function (resolve, reject) {
+		exec(resolve, reject, 'iosrtcPlugin', 'MediaStreamTrack_getVideoEffect', [
+			videoEffectTrackId(track)
+		]);
+	});
 }
 
 function callbackifyMethod(originalMethod) {
