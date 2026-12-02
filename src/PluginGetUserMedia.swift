@@ -98,8 +98,11 @@ class PluginGetUserMedia {
 
 // Ignore Simulator cause does not support Camera
 #if !targetEnvironment(simulator)
-			let videoCapturer: RTCCameraVideoCapturer = RTCCameraVideoCapturer(delegate: rtcVideoSource!)
+			// Frames go through the effects processor (pass-through unless an effect is set).
+			let effectsProcessor = PluginVideoEffectsProcessor(source: rtcVideoSource!)
+			let videoCapturer: RTCCameraVideoCapturer = RTCCameraVideoCapturer(delegate: effectsProcessor)
 			let videoCaptureController: PluginRTCVideoCaptureController = PluginRTCVideoCaptureController(capturer: videoCapturer)
+			videoCaptureController.effectsProcessor = effectsProcessor
 			rtcVideoTrack!.videoCaptureController = videoCaptureController
 
 			let constraintsSatisfied = videoCaptureController.setConstraints(constraints: videoConstraints)
